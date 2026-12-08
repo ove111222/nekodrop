@@ -7,7 +7,7 @@ English · [简体中文](CARDS.zh-CN.md) · [Back to README](readme/README.en.m
 nekodrop talks to the Wi-Fi chip directly through modular backends (`CardCatalog` + `radio_backend.h`), one user-mode radio per card family:
 
 - **Intel** 22000 / AX210 families and the experimental **BE200** (`nekodrop-radio.exe`, ported from [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm)'s `hal_iwx`): Concurrent or on demand (BE200: on demand only for now).
-- **Realtek RTL8852CE** (`nekodrop-radio-rtl.exe`, built from [winawdl](https://github.com/raph559/winawdl)/[devourer](https://github.com/raph559/devourer)): on demand.
+- **Realtek RTL8852CE / RTL8852BE / RTL8852AE (experimental)** (`nekodrop-radio-rtl.exe`, built from [winawdl](https://github.com/raph559/winawdl)/[devourer](https://github.com/raph559/devourer)): on demand.
 - **Realtek RTL8922AE** ([`nekodrop-radio-rtw89.exe`](RTL8922AE.md)): experimental, on demand only.
 - **MediaTek MT7902 / MT7925 / MT7927** (`nekodrop-radio-mt.exe`) and **MT7921 / MT7922** (`nekodrop-radio-mtk.exe`), user-mode ports of Linux mt76: Concurrent (5 GHz) or on demand (MT7921 and MT7927: on demand only).
 
@@ -31,6 +31,7 @@ Quick summary of currently active cards:
 | **Realtek RTL8852CE** | `10EC:C852` | embedded (`devourer`, On-Demand only) | ✅ built in; two-way AirDrop confirmed in user reports up to **~24.5 MB/s** ([#61](../../../issues/61)) |
 | Intel Wi-Fi 6E AX211 on Meteor Lake (Ma, CNVi) | `8086:7E40` | linux-firmware `ma-b0-gf-a0-89` + PNVM (`iwx` AX210 transport + MLD path, Concurrent & On-Demand) | 🧪 experimental, built in; AirDrop works both ways on one tested PC |
 | **Realtek RTL8852BE** | `10EC:B852` `B85B` | embedded (`devourer`, On-Demand only) | 🧪 experimental, built in; two-way AirDrop with an iPhone tested on one `10EC:B852` PC: about 32 MB/s from and 36–40 MB/s to the iPhone |
+| **Realtek RTL8852AE** | `10EC:8852` `A85A` | linux-firmware `rtw8852a_fw.bin` (`devourer` + `rtl8852a/`, On-Demand only) | 🧪 experimental, built in; ported from Linux `rtw89` (V0 firmware, AX non-V1 PCIe DMA, BB/RF/RFK tables), **untested on real hardware** |
 | **Realtek RTL8922AE** | `10EC:8922` | linux-firmware (`rtw89radio`, On-Demand only) | 🧪 experimental, two-way AirDrop tested with an iPhone. See [hardware and benchmarks](RTL8922AE.md). |
 | Intel SnJ `2726`, QnJ `2720`, Ma `2729` | `8086:` | not shipped upstream | ❌ |
 | **Intel Wi-Fi 7 BE200** (discrete) | `8086:272B` | linux-firmware `gl-c0-fm-c0-100` (`iwx` Bz/MLD path, On-Demand only for now) | 🧪 experimental, built in; bring-up hardening + dual-LMAC diagnostics in `v2.2.9` ([#53](../../../issues/53), [docs/BE200.md](BE200.md)) |

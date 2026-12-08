@@ -7,7 +7,7 @@
 nekodrop 通过模块化底层驱动后端（`CardCatalog` + `radio_backend.h`）直接驱动无线网卡芯片，每个网卡家族一个用户态 radio：
 
 - **Intel** 22000 / AX210 族，以及实验性的 **BE200**（`nekodrop-radio.exe`，移植自 [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 的 `hal_iwx`）：同时连 Wi-Fi 或按需接管（BE200 目前只能按需）。
-- **Realtek RTL8852CE**（`nekodrop-radio-rtl.exe`，基于 [winawdl](https://github.com/raph559/winawdl)/[devourer](https://github.com/raph559/devourer)）：按需接管。
+- **Realtek RTL8852CE / RTL8852BE / RTL8852AE（实验性）**（`nekodrop-radio-rtl.exe`，基于 [winawdl](https://github.com/raph559/winawdl)/[devourer](https://github.com/raph559/devourer)）：按需接管。
 - **Realtek RTL8922AE**（[`nekodrop-radio-rtw89.exe`](RTL8922AE.md)）：实验性，仅按需接管。
 - **MediaTek MT7902 / MT7925 / MT7927**（`nekodrop-radio-mt.exe`）和 **MT7921 / MT7922**（`nekodrop-radio-mtk.exe`），从 Linux mt76 移植到用户态：同时连 Wi-Fi（仅 5 GHz）或按需接管（MT7921、MT7927 只能按需）。
 
@@ -29,6 +29,7 @@ nekodrop 通过模块化底层驱动后端（`CardCatalog` + `radio_backend.h`�
 | Intel Wi-Fi 6 AX201（SoF/HR2） | `8086:7AF0`，`SUBSYS_00748086` | `so-a0-hr-b0-68`（`iwx`） | 🧪 社区实测双向可用（少见变体，与常见 AX201 不同）；149 信道自动使用 [20 MHz](AX201-SOF.md#channel-149-20-mhz) |
 | **Realtek RTL8852CE** | `10EC:C852` | 内嵌固件（`devourer`，仅按需接管） | ✅ 已内置；用户实测双向可用，峰值约 **24.5 MB/s**（[#61](../../../issues/61)） |
 | **Realtek RTL8852BE** | `10EC:B852` `B85B` | 内嵌固件（`devourer`，仅按需接管） | 🧪 实验性，已内置；一台 `10EC:B852` 电脑与 iPhone 双向隔空投送已实测：收约 32 MB/s，发 36–40 MB/s |
+| **Realtek RTL8852AE** | `10EC:8852` `A85A` | linux-firmware `rtw8852a_fw.bin`（`devourer` + `rtl8852a/`，仅按需接管） | 🧪 实验性，已内置；按 Linux `rtw89` 移植 V0 固件下载、AX 非 V1 PCIe DMA 与 BB/RF/RFK 表，**尚未上真机实测** |
 | **Realtek RTL8922AE** | `10EC:8922` | linux-firmware（`rtw89radio`，仅按需接管） | 🧪 实验性，已与 iPhone 真机双向验证。见 [硬件与测速记录](RTL8922AE.md)。 |
 | **MediaTek MT7902** | `14C3:7902` | linux-firmware `WIFI_RAM_CODE_MT7902_1`（移植自 `mt76`，同时连 Wi-Fi（仅 5 GHz）与按需接管） | ✅ 已内置；双向 AirDrop（接收约 15 MB/s，发送约 5 MB/s）与同时连 Wi-Fi 均已真机实测（[#34](../../../pull/34)、[#47](../../../pull/47)） |
 | **MediaTek MT7925** | `14C3:7925` | linux-firmware `WIFI_RAM_CODE_MT7925_1_1`（`mtradio --mt7925`，同时连 Wi-Fi（仅 5 GHz）与按需接管） | ✅ 已内置；双向 AirDrop（开启高吞吐模式发送均速约 37.5 MB/s / 峰值 52.5 MB/s，接收约 27.5 MB/s）与 5 GHz 同时连 Wi-Fi 均已真机实测（`SUBSYS_60001A3B`，[docs/MT7925.md](MT7925.md)） |

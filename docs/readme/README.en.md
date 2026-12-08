@@ -105,6 +105,7 @@ Uses your laptop or desktop's built-in PCIe / CNVi Wi-Fi card — no external US
 | **Realtek** | `devourer` | RTL8852CE | On demand | <img src="../badges/tier-gold.png" alt="Gold" height="24"> |
 | **Realtek** | `rtw89radio` | [RTL8922AE (`10EC:8922`, Wi-Fi 7)](../RTL8922AE.md) | On demand only | <img src="../badges/tier-gold.png" alt="Gold" height="24"><br><sub>Measured 22–33 MB/s</sub> |
 | **Realtek** | `devourer` | RTL8852BE (`10EC:B852` / `B85B`) | On demand | <img src="../badges/tier-silver.png" alt="Silver" height="24"><br><sub>One PC tested, 32–40 MB/s both ways</sub> |
+| **Realtek** | `devourer` | RTL8852AE (`10EC:8852` / `A85A`) | On demand only | <img src="../badges/tier-bronze.png" alt="Bronze" height="24"><br><sub>Experimental, built in, untested on hardware</sub> |
 | Other | — | Qualcomm, Broadcom, Intel BE211, legacy Intel 9260 / 9560 (8th–9th gen), USB adapters | — | <img src="../badges/tier-unsupported.png" alt="Unsupported" height="24"> |
 
 > **Promotion & demotion:** Any card advances tiers (Bronze → Silver → Gold → Platinum → Diamond) once verified with real-hardware diagnostic reports and throughput measurements meeting that tier's criteria; cards with serious unmaintained regressions may be demoted.
