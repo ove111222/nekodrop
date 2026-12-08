@@ -139,9 +139,10 @@ struct MockRadio {
 
 void test_headline_selection() {
   uint32_t hl_sz = 0, hl_idx = 0;
-  /* RFE 1 / 2 / 51 与 CBV(1)/CCV(2) 均应能命中合法表头 */
-  for (uint8_t rfe : {uint8_t{1}, uint8_t{2}, uint8_t{51}, uint8_t{52}, uint8_t{0xFF}}) {
-    for (uint8_t cv : {uint8_t{1}, uint8_t{2}}) {
+  /* Linux rtw8852a_table.c 中全部 10 个显式 RFE 类型在 CBV(1)/CCV(2)/更高切版(3) 均应命中 */
+  const uint8_t valid_rfes[] = {1, 2, 3, 37, 38, 50, 51, 52, 53, 54};
+  for (uint8_t rfe : valid_rfes) {
+    for (uint8_t cv : {uint8_t{1}, uint8_t{2}, uint8_t{3}}) {
       CHECK(rtl8852a_sel_headline(&rtl8852a_phy_bb_table, &hl_sz, &hl_idx, rfe, cv) == 0);
       CHECK(hl_sz > 0u && hl_idx < hl_sz);
       CHECK(rtl8852a_sel_headline(&rtl8852a_phy_radioa_table, &hl_sz, &hl_idx, rfe, cv) == 0);
@@ -150,6 +151,11 @@ void test_headline_selection() {
       CHECK(hl_sz > 0u && hl_idx < hl_sz);
     }
   }
+  /* BB 表含 RFE=0xFF 通配头，Radio A/B 表无 0xFF 通配头（与 Linux rtw89_phy_sel_headline 一致） */
+  CHECK(rtl8852a_sel_headline(&rtl8852a_phy_bb_table, &hl_sz, &hl_idx, 0xFF, 2) == 0);
+  CHECK(hl_sz > 0u && hl_idx < hl_sz);
+  CHECK(rtl8852a_sel_headline(&rtl8852a_phy_radioa_table, &hl_sz, &hl_idx, 0xFF, 2) != 0);
+  CHECK(rtl8852a_sel_headline(&rtl8852a_phy_radiob_table, &hl_sz, &hl_idx, 0xFF, 2) != 0);
   /* NCTL 表无条件头，headline_size 必须为 0 */
   CHECK(rtl8852a_sel_headline(&rtl8852a_phy_nctl_table, &hl_sz, &hl_idx, 1, 2) == 0);
   CHECK(hl_sz == 0u);

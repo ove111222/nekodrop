@@ -690,11 +690,16 @@ int rtl8852a_config_radio(const struct kestrel_halbb_bridge *br,
     if (!br || !br->write_rf)
         return 0;
 
-    /* Path A */
+    /* Path A（若板卡 EFUSE RFE 不在 10 个显式射频表头内，安全回退到标准 M.2 iFEM RFE 50） */
     memset(&acc, 0, sizeof(acc));
     if (!apply_phy_table(br, &rtl8852a_phy_radioa_table, rfe_type, cut,
-                         apply_delay_or_rf, &acc))
-        return 0;
+                         apply_delay_or_rf, &acc)) {
+        memset(&acc, 0, sizeof(acc));
+        if (!apply_phy_table(br, &rtl8852a_phy_radioa_table, 50u, cut,
+                             apply_delay_or_rf, &acc))
+            return 0;
+        rfe_type = 50u;
+    }
     if (!flush_radio_h2c(br, 0u, &acc))
         return 0;
 
