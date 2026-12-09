@@ -15,7 +15,16 @@ on:
       - 'mtradio/src/dma.h'
       - 'iwxradio/src/**'
       - 'rtw89radio/**'
+      - 'rtl8852a/**'
+      - 'app/service/CardCatalog.cs'
+      - 'app/service/Radio/RealtekBackend.cs'
+      - 'driver/regproxy/winawdl_regproxy.inf'
+      - 'installer/install.ps1'
+      - 'installer/report.ps1'
+      - 'installer/restore.ps1'
+      - 'scripts/build-radio-rtl.ps1'
       - 'scripts/build-radio-rtw89.ps1'
+      - 'scripts/patch-radio-rtl.py'
       - 'scripts/fetch-deps.ps1'
       - 'scripts/toolchain.ps1'
   workflow_call:
@@ -38,6 +47,42 @@ jobs:
       - name: Build RTL8922AE radio and self-test
         shell: pwsh
         run: .\scripts\build-radio-rtw89.ps1
+  rtlradio:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Fetch RTL8852A/B/C radio dependencies
+        shell: pwsh
+        run: .\scripts\fetch-deps.ps1 -RtlRadioOnly
+      - name: Build Realtek RTL8852A/B/C radio, pcieprobe and offline unit tests
+        shell: pwsh
+        run: .\scripts\build-radio-rtl.ps1
+      - name: Service card catalog self-test
+        shell: pwsh
+        run: |
+          dotnet publish app\service\NekoDrop.Service.csproj -c Release -o build\pr-service --self-contained true -p:PublishSingleFile=false -p:DebugType=none --nologo -v q
+          if ($LASTEXITCODE -ne 0) { throw 'service publish failed' }
+          & build\pr-service\NekoDropService.exe --selftest
+          if ($LASTEXITCODE -ne 0) { throw 'service self-test failed' }
+      - name: PowerShell installer/report/restore self-tests (Windows PowerShell 5.1)
+        shell: pwsh
+        run: |
+          foreach ($s in 'installer\install.ps1', 'installer\report.ps1', 'installer\restore.ps1', 'installer\uninstall.ps1') {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $s -SelfTest
+            if ($LASTEXITCODE -ne 0) { throw "$s self-test failed ($LASTEXITCODE)" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rtl8852-radio-probe
+          path: |
+            build/rtlradio/winawdl_radio.exe
+            build/rtlradio/devourer/pcieprobe.exe
+            build/rtlradio/rtl8852a_test.exe
+          if-no-files-found: error
   installer:
     if: github.event_name != 'pull_request'
     runs-on: windows-2025

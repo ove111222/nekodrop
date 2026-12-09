@@ -3,7 +3,8 @@
 ; Intel AX201 and 9560-class on Qu/QuZ, AX200, the AX210 family
 ; (AX210/AX211/AX411), the Bz AX203 on Arrow Lake, Intel BE200
 ; (8086:272B, experimental), Intel BE201 (8086:A840, experimental),
-; Realtek RTL8852CE (10EC:C852) and RTL8922AE (10EC:8922), and MediaTek
+; Realtek RTL8852AE (10EC:8852, A85A, experimental), RTL8852BE (10EC:B852,
+; B85B), RTL8852CE (10EC:C852) and RTL8922AE (10EC:8922), and MediaTek
 ; MT7902 / MT7921 / MT7922 (14C3:7902, 0616, 7922, 7961, 0608), MT7925
 ; (14C3:7925, 0717) and MT7927 (14C3:7927, 6639, 0738, experimental).
 ; Adapted from winawdl's RTL8852CE proxy. Matches only the generic device IDs
@@ -52,6 +53,8 @@ HKR,,Icon,,"-5"
 %DeviceDescRtl% = RegProxy, PCI\VEN_10EC&DEV_C852
 %DeviceDescRtl8852be% = RegProxy, PCI\VEN_10EC&DEV_B852
 %DeviceDescRtl8852be% = RegProxy, PCI\VEN_10EC&DEV_B85B
+%DeviceDescRtl8852ae% = RegProxy, PCI\VEN_10EC&DEV_8852
+%DeviceDescRtl8852ae% = RegProxy, PCI\VEN_10EC&DEV_A85A
 %DeviceDescRtl8922% = RegProxy, PCI\VEN_10EC&DEV_8922
 %DeviceDescMtk% = RegProxy, PCI\VEN_14C3&DEV_7902
 %DeviceDescMtk792x% = RegProxy, PCI\VEN_14C3&DEV_0616
@@ -130,6 +133,7 @@ ClassName  = "winawdl user-space radios"
 DeviceDesc = "Intel Wi-Fi user-space register proxy (nekodrop)"
 DeviceDescRtl = "Realtek RTL8852CE user-space register proxy (nekodrop)"
 DeviceDescRtl8852be = "Realtek RTL8852BE user-space register proxy (nekodrop)"
+DeviceDescRtl8852ae = "Realtek RTL8852AE user-space register proxy (nekodrop)"
 DeviceDescRtl8922 = "Realtek RTL8922AE user-space register proxy (nekodrop)"
 DeviceDescMtk = "MediaTek MT7902 user-space register proxy (nekodrop)"
 DeviceDescMtk792x = "MediaTek MT7921/MT7922 user-space register proxy (nekodrop)"

@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Force "$stage\radio\firmware" | Out-Null
 Copy-Item "$repo\build\iwxradio\winawdl_radio.exe" "$stage\radio\nekodrop-radio.exe"
 Copy-Item "$repo\build\iwxradio\firmware\*" "$stage\radio\firmware\"
 
-'radio (Realtek RTL8852BE/RTL8852CE)'
+'radio (Realtek RTL8852AE/RTL8852BE/RTL8852CE)'
 & "$PSScriptRoot\build-radio-rtl.ps1"
 $rtlRadio = "$repo\build\rtlradio\winawdl_radio.exe"
 if (-not (Test-Path $rtlRadio)) { throw "RTL radio binary missing: $rtlRadio" }

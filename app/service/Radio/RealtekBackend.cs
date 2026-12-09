@@ -19,7 +19,7 @@ public sealed class RealtekBackend : IVendorBackend
     }
 }
 
-/// <summary>RTL8852CE / RTL8852BE: winawdl's devourer radio (nekodrop-radio-rtl.exe).</summary>
+/// <summary>RTL8852CE / RTL8852BE / RTL8852AE: winawdl 的 devourer 无线电后端（nekodrop-radio-rtl.exe）。</summary>
 public sealed class Rtl8852Chip : IChipModule
 {
     public ChipKind Kind => ChipKind.Rtl8852;

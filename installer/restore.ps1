@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Continue'
 # in step with iwxradio/src/cards.h, app/service/CardCatalog.cs,
 # driver/regproxy/winawdl_regproxy.inf, installer/report.ps1 and install.ps1.
 $SupportedIntelIds = @('43F0', 'A0F0', '02F0', '06F0', '34F0', '3DF0', '4DF0', '2723', '2725', '7A70', '7AF0', '51F0', '51F1', '54F0', '7F70', '7740', 'A840', '7E40')
-$KnownCatalogIds = @($SupportedIntelIds | ForEach-Object { "8086:$_" }) + @('8086:272B', '10EC:C852', '10EC:B852', '10EC:B85B', '10EC:8922', '14C3:7902', '14C3:7961', '14C3:0608', '14C3:7922', '14C3:0616', '14C3:7925', '14C3:0717', '14C3:7927', '14C3:6639', '14C3:0738')
+$KnownCatalogIds = @($SupportedIntelIds | ForEach-Object { "8086:$_" }) + @('8086:272B', '10EC:C852', '10EC:B852', '10EC:B85B', '10EC:8852', '10EC:A85A', '10EC:8922', '14C3:7902', '14C3:7961', '14C3:0608', '14C3:7922', '14C3:0616', '14C3:7925', '14C3:0717', '14C3:7927', '14C3:6639', '14C3:0738')
 $ProxyInfNames = @('winawdl_regproxy.inf', 'nekodrop-wlan.inf')
 $ProxyServices = @('WUDFRd', 'nekodrop-wlan')
 $ProxyProvider = 'winairdrop project'
@@ -355,13 +355,21 @@ if ($SelfTest) {
   $rivetPkg = Select-VendorInfPackage @() $rivetOnly '8086' 'C:\Windows' { param($p) $false } { param($p) '' }
   if ($rivetPkg -ne 'C:\Windows\INF\oem13.inf') { $fail += "Rivet Networks Intel fallback picked '$rivetPkg', want oem13.inf" }
 
-  # 3. Realtek 10EC:C852 and 10EC:8922 selection and driver-store fallback (never picks Intel's package).
+  # 3. Realtek 10EC:C852, 10EC:8852/A85A and 10EC:8922 selection and driver-store fallback (never picks Intel's package).
   $rtlDevs = @(
     (Dev 'PCI\VEN_10EC&DEV_8168&SUBSYS_86771043\4&1' 'rt640x64' 'oem9.inf' 'Realtek'),
     (Dev 'PCI\VEN_10EC&DEV_C852&SUBSYS_C85210EC\4&2' 'rtwlane602' 'oem21.inf' 'Realtek Semiconductor Corp.')
   )
   $pickedRtl = Resolve-RestoreTargetDevice $rtlDevs $pubProxy
   if (-not $pickedRtl -or $pickedRtl.InstanceId -notmatch 'DEV_C852') { $fail += 'Realtek 10EC:C852 not selected' }
+  foreach ($aeDev in '8852', 'A85A') {
+    $aeDevs = @(
+      (Dev 'PCI\VEN_10EC&DEV_8168&SUBSYS_86771043\4&1' 'rt640x64' 'oem9.inf' 'Realtek'),
+      (Dev "PCI\VEN_10EC&DEV_$aeDev&SUBSYS_485217AA&REV_00\4&2" 'rtwlane6' 'oem13.inf' 'Realtek Semiconductor Corp.')
+    )
+    $pickedAe = Resolve-RestoreTargetDevice $aeDevs $pubProxy
+    if (-not $pickedAe -or $pickedAe.InstanceId -notmatch "DEV_$aeDev") { $fail += "Realtek 10EC:$aeDev not selected" }
+  }
   $rtw89Devs = @(
     (Dev 'PCI\VEN_10EC&DEV_8168&SUBSYS_86771043\4&1' 'rt640x64' 'oem9.inf' 'Realtek'),
     (Dev 'PCI\VEN_10EC&DEV_8922&SUBSYS_892210EC\4&2' 'rtwlane711' 'oem18.inf' 'Realtek Semiconductor Corp.')

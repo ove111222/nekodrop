@@ -17,6 +17,10 @@ if (-not (Test-Path (Join-Path $radioSrc 'CMakeLists.txt'))) {
 if (-not (Test-Path (Join-Path $devourerSrc 'CMakeLists.txt'))) {
   throw "devourer sources missing at $devourerSrc`: run scripts\fetch-deps.ps1 first."
 }
+$fw8852a = Join-Path $repo 'third_party\linux-firmware-rtw8852a\rtw8852a_fw.bin'
+if (-not (Test-Path $fw8852a)) {
+  throw "RTL8852AE firmware missing at $fw8852a`: run scripts\fetch-deps.ps1 first."
+}
 
 # nekodrop's change to the radio: it reports the phone's 5 GHz AWDL channel (#32).
 & python -I "$PSScriptRoot\patch-radio-rtl.py" $winawdl
@@ -60,10 +64,10 @@ $build = Join-Path $repo 'build\rtlradio'
   -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed ($LASTEXITCODE)" }
 
-& $tools.CMake --build $build --target winawdl_radio block_ack_test reorder_buffer_test outgoing_session_test dma_address_test
+& $tools.CMake --build $build --target winawdl_radio pcieprobe block_ack_test reorder_buffer_test outgoing_session_test dma_address_test rtl8852a_test
 if ($LASTEXITCODE -ne 0) { throw "build failed ($LASTEXITCODE)" }
 
-foreach ($test in 'block_ack_test.exe', 'reorder_buffer_test.exe', 'outgoing_session_test.exe', 'dma_address_test.exe') {
+foreach ($test in 'block_ack_test.exe', 'reorder_buffer_test.exe', 'outgoing_session_test.exe', 'dma_address_test.exe', 'rtl8852a_test.exe') {
   & (Join-Path $build $test)
   if ($LASTEXITCODE -ne 0) { throw "$test failed ($LASTEXITCODE)" }
 }

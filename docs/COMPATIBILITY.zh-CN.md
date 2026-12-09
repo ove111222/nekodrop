@@ -46,7 +46,7 @@ nekodrop 在用户态直接驱动无线网卡芯片，使 Windows 原生运行�
 | **Realtek RTL8922AE** | `8922` | 仅按需接管 | 🧪 **实验性**，已与 iPhone 真机双向验证。启用块确认（Block Ack）后，Windows → iPhone 实测 **22.0–26.8 MB/s**，iPhone → Windows 实测 **33.1 MB/s**。测试版本和配置见 [RTL8922AE 真机测试记录](RTL8922AE.md)。 |
 | **Realtek RTL8852BE** | `B852` `B85B` | 按需接管（原厂驱动照常连 Wi-Fi） | 🧪 **实验性**（`nekodrop-radio-rtl.exe` / `devourer` 8852B PCIe non-V1 AX DMA 与 32-bit `< 4 GiB` DMA）。已在 `10EC:B852` 真机验证拉起、`u2_nicce` 固件启动、信道 149 / 80 MHz 下 RXQ/RPQ DMA 收发闭环与安全交还原厂驱动；同一台电脑与 iPhone 双向 AirDrop 已实测：收约 32 MB/s、发 36–40 MB/s（372 MB 视频，信道 149 / 80 MHz）。传输进行时，这张卡自带的蓝牙会暂停 |
 | Realtek RTL8851BE | `B851` | 按需接管 | 🚧 规划中（独立设备 ID；尚未测试） |
-| Realtek RTL8852AE | `8852` | 按需接管 | 🗓️ 规划中 |
+| **Realtek RTL8852AE** | `8852` `A85A` | 按需接管（原厂驱动照常连 Wi-Fi） | 🧪 **实验性（单机双向实测通过）**（`nekodrop-radio-rtl.exe` / `devourer` + `rtl8852a/`，按 Linux `rtw89` 移植 `rtw8852a_fw.bin` V0 固件下载、非 V1 AX PCIe DMA 与 32 位 `< 4 GiB` DMA、BB/RF/RFK 寄存器表以及 14 dBm / 蓝牙天线共享策略）。已在 `10EC:8852`（`SUBSYS_485217AA`，CBV `cut=1`，`rfe=0x01`，Windows 11 26H2）真机验证 `8852a_cbv_nic` 一次启动、信道 149 / 80 MHz `VHT2SS_MCS7/80/SGI` + 64 帧 Block Ack A-MPDU 与约 2.4 秒自动归还原厂驱动（`oem13.inf`）；与 iPhone 双向 AirDrop 实测：发送均速 **35.8 MB/s**（峰值 37.0 MB/s，558 MB，0 失败/0 重试）、接收均速 **9.4 MB/s**（峰值 **24.1 MB/s**，655 MB ZIP）。`10EC:A85A`、`CCV` 切版本与休眠唤醒待实测 |
 
 ---
 

@@ -245,10 +245,20 @@ else:
 # and TX power: MCS7, VHT MCS7 and VHT 2SS MCS7 acknowledged 4-16% at 20 dBm,
 # 90-98% at 16 dBm, 98-99.9% at 14 dBm; 6-36 Mbit/s and 16-QAM (MCS3/4)
 # 98-100% at 20, 14 and 8 dBm alike.
-POWER_MARKER = 'nekodrop (RTL8852B TX power)'
+POWER_MARKER = 'nekodrop (RTL8852A/B TX power)'
 POWER_OLD = ('    logger->error("radio: bring-up failed: {}", error.what());' + NL +
              '    return 1;' + NL + '  }' + NL)
 POWER_NEW = POWER_OLD + NL.join([
+    '  /* nekodrop (RTL8852A/B TX power): devourer 以固定 20 dBm 驱动 8852A(0x50) /',
+    '   * 8852B(0x51)（无 TSSI/DPK），该功率下 iPhone 难以解码 64-QAM，故下调至 14 dBm；',
+    '   * RTL8852C 保持 20 dBm。 */',
+    '  if (const auto chip = radio->GetAdapterCaps().chip_id;',
+    '      chip == 0x51 || chip == 0x50)',
+    '    logger->info("radio: RTL8852{} TX power set {} qdB from the fixed level",',
+    '                 chip == 0x50 ? "A" : "B",',
+    '                 radio->SetTxPowerOffsetQdb(-24));',
+    ''])
+POWER_LEGACY_OLD = NL.join([
     '  /* nekodrop (RTL8852B TX power): devourer drives the RTL8852B die (0x51) at',
     '   * a fixed 20 dBm with no TSSI or DPK, where a phone decodes almost none of',
     '   * its 64-QAM frames, so the rate ladder never leaves 6 Mbit/s. At 14 dBm',
@@ -258,13 +268,17 @@ POWER_NEW = POWER_OLD + NL.join([
     '                 radio->SetTxPowerOffsetQdb(-24));',
     ''])
 if POWER_MARKER in text:
-    print('winawdl_radio.cpp: RTL8852B TX power already set')
+    print('winawdl_radio.cpp: RTL8852A/B TX power already set')
+elif POWER_LEGACY_OLD in text:
+    text = text.replace(POWER_LEGACY_OLD, POWER_NEW[len(POWER_OLD):], 1)
+    radio.write_text(text, encoding='utf-8')
+    print('winawdl_radio.cpp: extended 14 dBm TX power to RTL8852A')
 else:
     if text.count(POWER_OLD) != 1:
-        sys.exit('winawdl_radio.cpp: the bring-up check moved; update patch-radio-rtl.py (RTL8852B TX power)')
+        sys.exit('winawdl_radio.cpp: the bring-up check moved; update patch-radio-rtl.py (RTL8852A/B TX power)')
     text = text.replace(POWER_OLD, POWER_NEW)
     radio.write_text(text, encoding='utf-8')
-    print('winawdl_radio.cpp: the RTL8852B sends at 14 dBm')
+    print('winawdl_radio.cpp: the RTL8852A/B sends at 14 dBm')
 
 # RTL8852BE: carrier sense on. Measured on one RTL8852BE receiving a 372 MB
 # video from an iPhone on channel 149, 80 MHz: 6-10 MB/s with the gates
@@ -298,17 +312,12 @@ else:
 # iPhone's upload timed out at 50-150 KB/s. Switched as below: found about 4 s
 # after the grant was shared again; 372 MB from the iPhone at 31.8 MB/s (4.1%
 # FCS failures) and to it at 27.8 MB/s.
-GRANT_MARKER = 'nekodrop (RTL8852B Bluetooth grant)'
+GRANT_MARKER = 'nekodrop (RTL8852A/B Bluetooth grant)'
 GRANT_CLASS_OLD = 'int main(int argc, char **argv) {' + NL
 GRANT_CLASS_NEW = NL.join([
-    '/* nekodrop (RTL8852B Bluetooth grant): who has the RTL8852B combo die\'s',
-    ' * antenna. devourer pins the grant to Wi-Fi, which keeps the combo\'s own',
-    ' * Bluetooth off the air, so Windows cannot wake a phone over BLE. Both',
-    ' * pinned on, about half of what the card receives fails the FCS. So',
-    ' * Bluetooth shares the grant while the station is quiet, and Wi-Fi has it',
-    ' * alone while the station sends us data (kBusyFrames or more in a kTick,',
-    ' * and for kHold after). Runs on its own thread; nothing else uses the LTE',
-    ' * indirect interface once the radio is up. */',
+    '/* nekodrop (RTL8852A/B Bluetooth grant): 管理 RTL8852A/B 组合芯片的天线仲裁。',
+    ' * devourer 默认将 GNT 锁定给 Wi-Fi，会阻塞同芯片蓝牙 BLE 广播唤醒 iPhone；',
+    ' * 空闲时共享天线，数据收发活跃时切回 Wi-Fi 独占，与 8852B 共用 R_AX_LTE_SW_CFG_1/2。 */',
     'class BluetoothGrant {',
     'public:',
     '  BluetoothGrant(std::shared_ptr<devourer::PcieTransport> card,',
@@ -379,42 +388,64 @@ GRANT_START_OLD = ('  session.aggregate = options->aggregate;' + NL +
                    '  std::thread receiver([&] {' + NL)
 GRANT_START_NEW = NL.join([
     '  session.aggregate = options->aggregate;',
-    '  std::optional<BluetoothGrant> bluetooth; /* nekodrop (RTL8852B Bluetooth grant) */',
-    '  if (radio->GetAdapterCaps().chip_id == 0x51) {',
+    '  std::optional<BluetoothGrant> bluetooth; /* nekodrop (RTL8852A/B Bluetooth grant) */',
+    '  if (const auto chip = radio->GetAdapterCaps().chip_id;',
+    '      chip == 0x51 || chip == 0x50) {',
     '    bluetooth.emplace(card, session.for_us);',
-    '    logger->info("radio: RTL8852B: Bluetooth shares the antenna while no data flows");',
+    '    logger->info("radio: RTL8852{}: Bluetooth shares the antenna while no data flows",',
+    '                 chip == 0x50 ? "A" : "B");',
     '  }',
     '  std::thread receiver([&] {',
     ''])
 GRANT_STOP_OLD = '  g_devourer_should_stop = true;' + NL + '  radio->StopRxLoop();' + NL
 GRANT_STOP_NEW = NL.join([
-    '  if (bluetooth) { /* nekodrop (RTL8852B Bluetooth grant): before the card stops */',
+    '  if (bluetooth) { /* nekodrop (RTL8852A/B Bluetooth grant): before the card stops */',
     '    bluetooth->stop();',
-    '    logger->info("radio: RTL8852B: Wi-Fi took the antenna from Bluetooth {} times",',
+    '    logger->info("radio: RTL8852A/B: Wi-Fi took the antenna from Bluetooth {} times",',
     '                 bluetooth->busy_spells());',
     '  }',
     '']) + GRANT_STOP_OLD
+GRANT_LEGACY_START_OLD = NL.join([
+    '  std::optional<BluetoothGrant> bluetooth; /* nekodrop (RTL8852B Bluetooth grant) */',
+    '  if (radio->GetAdapterCaps().chip_id == 0x51) {',
+    '    bluetooth.emplace(card, session.for_us);',
+    '    logger->info("radio: RTL8852B: Bluetooth shares the antenna while no data flows");',
+    '  }',
+])
+GRANT_LEGACY_START_NEW = NL.join([
+    '  std::optional<BluetoothGrant> bluetooth; /* nekodrop (RTL8852A/B Bluetooth grant) */',
+    '  if (const auto chip = radio->GetAdapterCaps().chip_id;',
+    '      chip == 0x51 || chip == 0x50) {',
+    '    bluetooth.emplace(card, session.for_us);',
+    '    logger->info("radio: RTL8852{}: Bluetooth shares the antenna while no data flows",',
+    '                 chip == 0x50 ? "A" : "B");',
+    '  }',
+])
 if GRANT_MARKER in text:
-    print('winawdl_radio.cpp: RTL8852B Bluetooth grant already shared')
+    print('winawdl_radio.cpp: RTL8852A/B Bluetooth grant already shared')
+elif GRANT_LEGACY_START_OLD in text:
+    text = text.replace(GRANT_LEGACY_START_OLD, GRANT_LEGACY_START_NEW, 1)
+    radio.write_text(text, encoding='utf-8')
+    print('winawdl_radio.cpp: extended Bluetooth grant sharing to RTL8852A')
 else:
     for what, old in (('main', GRANT_CLASS_OLD), ('the session setup', GRANT_START_OLD),
                       ('the shutdown', GRANT_STOP_OLD)):
         if text.count(old) != 1:
-            sys.exit(f'winawdl_radio.cpp: {what} moved; update patch-radio-rtl.py (RTL8852B Bluetooth grant)')
+            sys.exit(f'winawdl_radio.cpp: {what} moved; update patch-radio-rtl.py (RTL8852A/B Bluetooth grant)')
     text = (text.replace(GRANT_CLASS_OLD, GRANT_CLASS_NEW).replace(GRANT_START_OLD, GRANT_START_NEW)
             .replace(GRANT_STOP_OLD, GRANT_STOP_NEW))
     radio.write_text(text, encoding='utf-8')
-    print('winawdl_radio.cpp: the RTL8852B shares its antenna with Bluetooth while idle')
+    print('winawdl_radio.cpp: the RTL8852A/B shares its antenna with Bluetooth while idle')
 
 if MARKER in text:
     print('winawdl_radio.cpp: already patched')
-    sys.exit(0)
-for what, old in (('forward_received', FWD), ('the receive check', RX_OLD), ('the pipe loop', LOOP_OLD)):
-    if text.count(old) != 1:
-        sys.exit(f'winawdl_radio.cpp: {what} moved; update patch-radio-rtl.py')
-text = text.replace(FWD, HELPER + FWD).replace(RX_OLD, RX_NEW).replace(LOOP_OLD, LOOP_NEW)
-radio.write_text(text, encoding='utf-8')
-print('winawdl_radio.cpp: the radio reports the phone\'s 5 GHz AWDL channel')
+else:
+    for what, old in (('forward_received', FWD), ('the receive check', RX_OLD), ('the pipe loop', LOOP_OLD)):
+        if text.count(old) != 1:
+            sys.exit(f'winawdl_radio.cpp: {what} moved; update patch-radio-rtl.py')
+    text = text.replace(FWD, HELPER + FWD).replace(RX_OLD, RX_NEW).replace(LOOP_OLD, LOOP_NEW)
+    radio.write_text(text, encoding='utf-8')
+    print('winawdl_radio.cpp: the radio reports the phone\'s 5 GHz AWDL channel')
 
 # Enable RTL8852BE (DEVOURER_KESTREL_8852B=ON) in winawdl/radio/CMakeLists.txt.
 cmake = pathlib.Path(sys.argv[1]) / 'radio' / 'CMakeLists.txt'
@@ -435,3 +466,10 @@ else:
         sys.exit('radio/CMakeLists.txt: KESTREL options moved; update patch-radio-rtl.py')
     cmake.write_text(ctext.replace(CMAKE_OLD, CMAKE_NEW), encoding='utf-8')
     print('radio/CMakeLists.txt: enabled DEVOURER_KESTREL_8852B for RTL8852BE')
+
+# 注入 RTL8852AE（ChipVariant::C8852A）芯片支持并在构建期生成 hal8852a_fw.{c,h}
+sys.dont_write_bytecode = True
+repo_root = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(repo_root / 'rtl8852a'))
+from patch_8852a import patch_rtl8852a
+patch_rtl8852a(pathlib.Path(sys.argv[1]).resolve(), repo_root)
