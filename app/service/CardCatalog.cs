@@ -140,7 +140,7 @@ public static class CardCatalog
         new AdapterProfile("10EC", "B85B", "Realtek", "RTL8852BE", ChipKind.Rtl8852,
             new AdapterCapabilities(false, false, false, false, 0x10000),
             ProxyInf, ProxyService, ProxyProvider, ["Realtek"], Active: true),
-        // Realtek RTL8852AE（实验性，尚未真机实测，仅按需模式）：
+        // Realtek RTL8852AE（实验性，已在 10EC:8852 CBV 真机验证双向按需 AirDrop，A85A/CCV 待实测）：
         // 复用 devourer 后端（nekodrop-radio-rtl.exe），1 MiB BAR2（>= 64 KiB）。
         new AdapterProfile("10EC", "8852", "Realtek", "RTL8852AE (experimental)", ChipKind.Rtl8852,
             new AdapterCapabilities(false, false, false, false, 0x10000),
