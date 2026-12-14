@@ -142,7 +142,7 @@ fn cmd_verify_manifests(root: &Path) -> std::process::ExitCode {
 
 /// External winawdl rtlradio PCIe IDs that live in regproxy INF but have no in-tree radio.json.
 fn is_external_rtlradio_pci(vid: &str, pid: &str) -> bool {
-    vid == "10EC" && matches!(pid, "B852" | "B85B" | "C822" | "C852")
+    vid == "10EC" && matches!(pid, "8852" | "A85A" | "B852" | "B85B" | "C822" | "C852")
 }
 
 /// Extracts uppercase `(VID, PID)` pairs from `PCI\VEN_XXXX&DEV_YYYY` tokens in an INF file.

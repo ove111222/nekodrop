@@ -24,6 +24,7 @@ on:
       - 'iwxradio/src/**'
       - 'iwxradio/radio.json'
       - 'rtw89radio/**'
+      - 'rtl8852a/**'
       - 'scripts/**'
   workflow_call:
     outputs:

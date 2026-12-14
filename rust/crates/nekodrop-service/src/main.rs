@@ -450,8 +450,15 @@ fn run_selftest() -> Result<String, String> {
     known_networks::selftest();
     icmp::selftest();
     let profiles = card_catalog::builtin_profiles();
-    if profiles.len() != 37 {
-        return Err(format!("expected 37 profiles, got {}", profiles.len()));
+    if profiles.len() != 39 {
+        return Err(format!("expected 39 profiles, got {}", profiles.len()));
+    }
+    let rtl8852ae = card_catalog::classify_instance_id(r"PCI\VEN_10EC&DEV_8852&SUBSYS_485217AA&REV_00\4&1")
+        .ok_or_else(|| "failed to classify RTL8852AE profile".to_string())?;
+    let rtl_launch =
+        radio_backends::build_radio_launch(&radio_backends::RadioStart::new(rtl8852ae, 149));
+    if rtl_launch.exe_name != "nekodrop-radio-rtl.exe" {
+        return Err(format!("unexpected RTL8852AE radio exe: {}", rtl_launch.exe_name));
     }
     let ax210 = card_catalog::classify_instance_id(r"PCI\VEN_8086&DEV_2725&SUBSYS_00248086\4&1")
         .ok_or_else(|| "failed to classify AX210 profile".to_string())?;
