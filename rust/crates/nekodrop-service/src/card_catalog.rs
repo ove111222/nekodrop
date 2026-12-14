@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Complete 37-profile PCIe/USB Wi-Fi hardware catalog matching `app/service/CardCatalog.cs`
+//! Complete 39-profile PCIe/USB Wi-Fi hardware catalog matching `app/service/CardCatalog.cs`
 //! (v2.9.8), plus strict PnP hardware/instance ID parsing, subsystem classification,
 //! manual model overrides, vendor driver matching, and dynamic NPP-Radio v1 plugin profiles.
 
@@ -399,7 +399,7 @@ pub fn is_ax201_sof_hr_7a70(profile: &AdapterProfile) -> bool {
     *profile == ax201_sof_hr_7a70_profile()
 }
 
-/// All 37 built-in active hardware profiles matching `CardCatalog.AllProfiles` in C# (v2.9.8).
+/// All 39 built-in active hardware profiles matching `CardCatalog.AllProfiles` in C#.
 pub fn builtin_profiles() -> Vec<AdapterProfile> {
     vec![
         // Intel Qu/QuZ CNVi: AX201, 9560 class (7)
@@ -453,7 +453,7 @@ pub fn builtin_profiles() -> Vec<AdapterProfile> {
             INTEL_PROVIDERS,
             Some("be200"),
         ),
-        // Realtek RTL8852CE / RTL8822CE / RTL8852BE (4)
+        // Realtek RTL8852CE / RTL8822CE / RTL8852BE / RTL8852AE (6)
         pcie(
             "10EC",
             "C852",
@@ -491,6 +491,28 @@ pub fn builtin_profiles() -> Vec<AdapterProfile> {
             "B85B",
             "Realtek",
             "RTL8852BE",
+            ChipKind::Rtl8852,
+            AdapterCapabilities::RTL8852,
+            REALTEK_PROVIDERS,
+            None,
+        ),
+        // Realtek RTL8852AE（实验性，已在 10EC:8852 CBV 真机验证双向按需 AirDrop，A85A/CCV 待实测）：
+        // 复用 devourer 后端（nekodrop-radio-rtl.exe），1 MiB BAR2（>= 64 KiB）。
+        pcie(
+            "10EC",
+            "8852",
+            "Realtek",
+            "RTL8852AE (experimental)",
+            ChipKind::Rtl8852,
+            AdapterCapabilities::RTL8852,
+            REALTEK_PROVIDERS,
+            None,
+        ),
+        pcie(
+            "10EC",
+            "A85A",
+            "Realtek",
+            "RTL8852AE (experimental)",
             ChipKind::Rtl8852,
             AdapterCapabilities::RTL8852,
             REALTEK_PROVIDERS,
@@ -780,7 +802,7 @@ pub fn effective_mode(requested: NetMode, caps: &AdapterCapabilities) -> NetMode
     }
 }
 
-/// All 13 models selectable by hand in Settings ("Wi-Fi card").
+/// All 14 models selectable by hand in Settings ("Wi-Fi card").
 pub fn manual_models() -> Vec<ManualModel> {
     vec![
         ManualModel {
@@ -846,6 +868,16 @@ pub fn manual_models() -> Vec<ManualModel> {
         ManualModel {
             key: "rtl8852be",
             name: "Realtek RTL8852BE",
+            vendor_id: "10EC",
+            chip: ChipKind::Rtl8852,
+            capabilities: AdapterCapabilities::RTL8852,
+            vendor_provider_patterns: REALTEK_PROVIDERS,
+            bus: RadioBus::Pci,
+            vendor_name: "",
+        },
+        ManualModel {
+            key: "rtl8852ae",
+            name: "Realtek RTL8852AE (experimental)",
             vendor_id: "10EC",
             chip: ChipKind::Rtl8852,
             capabilities: AdapterCapabilities::RTL8852,
@@ -1004,9 +1036,9 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn catalog_has_37_active_unique_valid_profiles() {
+    fn catalog_has_39_active_unique_valid_profiles() {
         let profiles = builtin_profiles();
-        assert_eq!(profiles.len(), 37);
+        assert_eq!(profiles.len(), 39);
         assert!(profiles.iter().all(|p| p.active));
 
         let mut seen = HashSet::new();
@@ -1215,9 +1247,30 @@ mod tests {
     }
 
     #[test]
+    fn rtl8852ae_active_profiles_and_capabilities() {
+        for dev in ["8852", "A85A"] {
+            let id = format!(r"PCI\VEN_10EC&DEV_{dev}&SUBSYS_485217AA&REV_00\4&1");
+            let ae = match_active(&id).unwrap_or_else(|| panic!("10EC:{dev} must be active"));
+            assert_eq!(classify_instance_id(&id), Some(ae.clone()));
+            assert_eq!(
+                match_active(&format!(r"pci\ven_10ec&dev_{}&subsys_485217aa\4&1", dev.to_ascii_lowercase())),
+                Some(ae.clone())
+            );
+            assert_eq!(ae.hardware_id(), format!(r"PCI\VEN_10EC&DEV_{dev}"));
+            assert_eq!(ae.vendor_name, "Realtek");
+            assert_eq!(ae.family_name, "RTL8852AE (experimental)");
+            assert_eq!(ae.chip, ChipKind::Rtl8852);
+            assert_eq!(ae.capabilities, AdapterCapabilities::RTL8852);
+            assert_eq!(effective_mode(NetMode::Concurrent, &ae.capabilities), NetMode::OnDemand);
+            assert!(is_vendor_provider_match(&ae, "Realtek Semiconductor Corp."));
+            assert!(!is_vendor_provider_match(&ae, "winairdrop project"));
+        }
+    }
+
+    #[test]
     fn manual_models_and_rules_match_csharp() {
         let models = manual_models();
-        assert_eq!(models.len(), 13);
+        assert_eq!(models.len(), 14);
         let keys: HashSet<_> = models.iter().map(|m| m.key).collect();
         assert_eq!(keys.len(), models.len(), "duplicate manual model keys");
 
@@ -1260,6 +1313,14 @@ mod tests {
         // RTW89 device ID restriction
         assert!(manual_profile(r"PCI\VEN_10EC&DEV_8922", "rtl8922ae").is_some());
         assert!(manual_profile(r"PCI\VEN_10EC&DEV_C852", "rtl8922ae").is_none());
+        // RTL8852AE manual model
+        for id in [r"PCI\VEN_10EC&DEV_8852", r"PCI\VEN_10EC&DEV_A85A"] {
+            let mae = manual_profile(id, "rtl8852ae").unwrap();
+            assert_eq!(mae.chip, ChipKind::Rtl8852);
+            assert_eq!(mae.radio_family, None);
+            assert_eq!(mae.capabilities, AdapterCapabilities::RTL8852);
+        }
+        assert!(manual_profile(r"USB\VID_2357&PID_0150", "rtl8852ae").is_none());
 
         // USB manual model & bus/vendor boundaries
         let musb = manual_profile(r"USB\VID_2357&PID_0150", "rtl8832cu").unwrap();

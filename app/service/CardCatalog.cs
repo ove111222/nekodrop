@@ -181,6 +181,14 @@ public static class CardCatalog
         new AdapterProfile("10EC", "B85B", "Realtek", "RTL8852BE", ChipKind.Rtl8852,
             Rtl8852Caps,
             ProxyInf, ProxyService, ProxyProvider, ["Realtek"], Active: true),
+        // Realtek RTL8852AE（实验性，已在 10EC:8852 CBV 真机验证双向按需 AirDrop，A85A/CCV 待实测）：
+        // 复用 devourer 后端（nekodrop-radio-rtl.exe），1 MiB BAR2（>= 64 KiB）。
+        new AdapterProfile("10EC", "8852", "Realtek", "RTL8852AE (experimental)", ChipKind.Rtl8852,
+            Rtl8852Caps,
+            ProxyInf, ProxyService, ProxyProvider, ["Realtek"], Active: true),
+        new AdapterProfile("10EC", "A85A", "Realtek", "RTL8852AE (experimental)", ChipKind.Rtl8852,
+            Rtl8852Caps,
+            ProxyInf, ProxyService, ProxyProvider, ["Realtek"], Active: true),
         // Built-in Realtek RTL8922AE (rtw89radio/, nekodrop-radio-rtw89.exe):
         // AWDL monitor and inject only (on-demand), 1 MiB BAR0.
         new AdapterProfile("10EC", "8922", "Realtek", "RTL8922AE", ChipKind.Rtw89, Rtw89Caps,
@@ -389,6 +397,7 @@ public static class CardCatalog
         new("be200", "Intel BE200 (experimental)", "8086", ChipKind.Iwx, Be200Caps, IntelProviders),
         new("rtl8852ce", "Realtek RTL8852CE", "10EC", ChipKind.Rtl8852, RealtekCaps, ["Realtek"]),
         new("rtl8852be", "Realtek RTL8852BE", "10EC", ChipKind.Rtl8852, RealtekCaps, ["Realtek"]),
+        new("rtl8852ae", "Realtek RTL8852AE (experimental)", "10EC", ChipKind.Rtl8852, RealtekCaps, ["Realtek"]),
         new("rtl8922ae", "Realtek RTL8922AE", "10EC", ChipKind.Rtw89, Rtw89Caps, ["Realtek"]),
         new("mt7902", "MediaTek MT7902", "14C3", ChipKind.Mt7902, MediaTekCaps, MediaTekProviders),
         new("mt7925", "MediaTek MT7925", "14C3", ChipKind.Mt7925, Mt7925Caps, MediaTekProviders),
@@ -473,12 +482,12 @@ public static class CardCatalog
               RadioBackends.Chip(ChipKind.Mt7925).ChannelFor(149, "JP") == 149 && RadioBackends.Chip(ChipKind.Mt7902).ChannelFor(6, "TW") == 6,
               "chip start channels");
 
-        // The Intel IDs checked below, plus the Ma AX211 (7E40), BE200, RTL8852CE, RTL8852BE (B852/B85B),
-        // RTL8922AE, MT7902, MT7925 and its RZ717 ID (#195), five MT7922/MT7921/MT7920 IDs, three MT7927 IDs
-        // and the RTL8832CU USB adapter: 37 active profiles.
+        // The Intel IDs checked below, plus the Ma AX211 (7E40), BE200, RTL8852CE, RTL8822CE,
+        // RTL8852BE (B852/B85B), RTL8852AE (8852/A85A), RTL8922AE, MT7902, MT7925 and its RZ717 ID (#195),
+        // five MT7922/MT7921/MT7920 IDs, three MT7927 IDs and the RTL8832CU USB adapter: 39 active profiles.
         string[] intel = ["43F0", "A0F0", "02F0", "06F0", "34F0", "3DF0", "4DF0",
                           "2723", "2725", "7A70", "7AF0", "51F0", "51F1", "54F0", "7F70", "7740", "A840", "7E40", "E440"];
-        Check(ActiveProfiles.Count == intel.Length + 18, $"{ActiveProfiles.Count} active profiles, expected {intel.Length + 18}");
+        Check(ActiveProfiles.Count == intel.Length + 20, $"{ActiveProfiles.Count} active profiles, expected {intel.Length + 20}");
         Check(AllProfiles.Count == ActiveProfiles.Count, $"{AllProfiles.Count} total profiles, expected {ActiveProfiles.Count}");
         foreach (var dev in intel)
         {
@@ -619,6 +628,32 @@ public static class CardCatalog
         }
         Check(ManualProfile(@"PCI\VEN_10EC&DEV_B852", "rtl8852be") is { Chip: ChipKind.Rtl8852, RadioFamily: null },
               "manual rtl8852be profile");
+        foreach (var dev in new[] { "8852", "A85A" })
+        {
+            var id = $"PCI\\VEN_10EC&DEV_{dev}&SUBSYS_485217AA&REV_00\\4&1";
+            var aeRtl = MatchActive(id);
+            if (aeRtl is null) { fail.Add($"10EC:{dev} is not active"); continue; }
+            Check(Classify(id) == aeRtl, $"10EC:{dev} Classify and MatchActive disagree");
+            Check(MatchActive($"pci\\ven_10ec&dev_{dev.ToLowerInvariant()}&subsys_485217aa\\4&1") == aeRtl,
+                  $"lower-case 10EC:{dev} not taken");
+            Check(aeRtl.HardwareId == $"PCI\\VEN_10EC&DEV_{dev}", $"10EC:{dev} hardware ID {aeRtl.HardwareId}");
+            Check(aeRtl.VendorName == "Realtek" && aeRtl.FamilyName == "RTL8852AE (experimental)" && aeRtl.Chip == ChipKind.Rtl8852,
+                  $"10EC:{dev} vendor/family/backend");
+            Check(!aeRtl.Capabilities.SupportsConcurrentWifi && !aeRtl.Capabilities.SupportsFastSend &&
+                  !aeRtl.Capabilities.SupportsAggregate && aeRtl.Capabilities.MinBarBytes == 0x10000,
+                  $"10EC:{dev} capabilities");
+            Check(EffectiveMode(NetMode.Concurrent, aeRtl.Capabilities) == NetMode.OnDemand,
+                  $"10EC:{dev} Concurrent not forced to OnDemand");
+            Check(IsVendorProviderMatch(aeRtl, "Realtek Semiconductor Corp."), $"10EC:{dev} Realtek provider not matched");
+            Check(!IsVendorProviderMatch(aeRtl, "winairdrop project"), $"10EC:{dev} proxy provider matched as Realtek's");
+            Check(SupportedOptions(aeRtl) == RadioOptions.HighThroughput, $"10EC:{dev} supported options");
+            Check(BuildRadioLaunch(aeRtl, 149, "CN", @"C:\run\sta.conf", true, true).ExeName == "nekodrop-radio-rtl.exe",
+                  $"10EC:{dev} radio executable");
+        }
+        Check(ManualProfile(@"PCI\VEN_10EC&DEV_8852", "rtl8852ae") is { Chip: ChipKind.Rtl8852, RadioFamily: null },
+              "manual rtl8852ae profile");
+        Check(ManualProfile(@"PCI\VEN_10EC&DEV_A85A", "rtl8852ae") is { Chip: ChipKind.Rtl8852, RadioFamily: null },
+              "manual rtl8852ae A85A profile");
 
         // Radio launch planning for Intel (Iwx) and Realtek (Devourer).
         static bool SameLaunch(RadioLaunch got, string exe, params string[] args) =>
