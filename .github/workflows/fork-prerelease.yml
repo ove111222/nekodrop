@@ -1,0 +1,57 @@
+name: fork-prerelease
+on:
+  push:
+    tags: ['rtl8852ae-*']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified build #10 installer artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh run download 49296404694 -R "$GITHUB_REPOSITORY" -n installer -D dist
+          ls -la dist
+          echo "db502c267c4f4cd7acc381c5696ad449c5357d35190c1e6ed680e1d02b013dbe  dist/nekodrop-3.2.0-setup.exe" | sha256sum -c -
+      - name: Publish Fork Pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat <<'EOF' > notes.md
+          > [!WARNING]
+          > **非官方 Fork 预览构建（未代码签名）**：本安装包由个人 Fork（`ove111222/nekodrop`）基于上游 `nekodrop v3.2.0`（`5c8abeb`）编译，未经 SignPath / 商业证书代码签名，Windows SmartScreen 可能会弹出提示。安装时会为 UMDF 寄存器代理驱动在本机生成一次性自签证书并立即销毁私钥（无需关闭安全启动 / Secure Boot）。如遇异常可使用开始菜单中的 `nekodrop - restore Windows Wi-Fi` 一键切回原厂驱动。本构建按「现状」提供，使用风险自行承担。
+
+          ## 原软件来源与开源致谢 / Attribution
+
+          - **原项目**：[zheznanohana/nekodrop](https://github.com/zheznanohana/nekodrop)（基于 `v3.2.0` / `5c8abeb`，遵循 **GNU GPL v2** 协议）— 提供 Windows 原生 AirDrop 客户端、Rust 服务与传输引擎、UMDF 寄存器代理驱动与多网卡框架。
+          - **Realtek / AWDL 上游**：[raph559/winawdl](https://github.com/raph559/winawdl)（`devourer` 射频后端与 `OWL` AWDL 守护进程）。
+          - **RTL8852AE 硬件初始化与固件来源**：Linux 内核 `rtw89` 驱动（`rtw8852a*`，GPL-2.0 OR BSD-3-Clause）与 `linux-firmware` 固定提交 `a1ebb5a` 的 `rtw89/rtw8852a_fw.bin`（遵循 `LICENCE.rtlwifi_firmware.txt`）。
+
+          ## 本版本新增兼容（基于官方 v3.2.0）
+
+          在保留官方 **`v3.2.0`** 全部新特性（Rust 原生 AirDrop 引擎与网卡服务、HEIC/HEVC 原格式、iOS 26/27 修复、小米/OPPO 互传修复、插件 API v3 等）基础上，融合并适配了 **Realtek RTL8852AE**（`PCI\VEN_10EC&DEV_8852` / `10EC:A85A`）**按需接管（On-Demand）模式**：
+          - **射频后端适配**：在官方 `patch-radio-rtl.py` / `patch-radio-usb.py` / `patch-radio-c822.py` 之后执行 `rtl8852a/patch_8852a.py`，提供 `rtw8852a_fw.bin` V0 固件下载、CBV 切版本识别、非 V1 AX PCIe DMA、BB/RF/RFK 寄存器表以及 14 dBm / 蓝牙天线仲裁策略。
+          - **Rust & C# 双服务卡表对齐**：同步接入 `nekodrop-service`（Rust）与 `CardCatalog.cs`（C#）、`nekodrop-cli verify-manifests`、`winawdl_regproxy.inf` 及 `install.ps1` / `report.ps1` / `restore.ps1`。
+          - **此前真机基线（v2.8.8，`10EC:8852` `SUBSYS_485217AA` CBV，Win11 26H2）**：固件一次启动、双向 AirDrop 实测通过（PC→iPhone 均速 **35.8 MB/s** / 峰值 37.0 MB/s；iPhone→PC 峰值 **24.1 MB/s**），退出后约 2.4 秒自动归还原厂驱动（`oem13.inf`）。
+          - **尚未验证范围**：`v3.2.0` Rust 服务层实机复测、`10EC:A85A`、`CCV` 切版本、休眠唤醒及同时连 Wi-Fi（Concurrent 模式暂不支持，选择时自动回落按需模式）。
+
+          ## 构建来源与校验和
+
+          - **代码分支与提交**：`feat/rtl8852ae-v3.2` @ `2e8e116`（基线 `zheznanohana/nekodrop@5c8abeb`）
+          - **CI 构建记录**：[build #9（PR 校验）](https://github.com/ove111222/nekodrop/actions/runs/49296096453) · [build #10（完整安装包）](https://github.com/ove111222/nekodrop/actions/runs/49296404694)
+          - **安装包 SHA-256**：
+            ```text
+            DB502C267C4F4CD7ACC381C5696AD449C5357D35190C1E6ED680E1D02B013DBE  nekodrop-3.2.0-setup.exe
+            ```
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/nekodrop-3.2.0-setup.exe \
+            -R "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --prerelease \
+            --latest=false \
+            --title "nekodrop 3.2.0 — Realtek RTL8852AE 兼容构建（Fork 预览版）" \
+            --notes-file notes.md
